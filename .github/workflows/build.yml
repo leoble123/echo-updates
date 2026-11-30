@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14   # Apple Silicon, like the iMac
+    runs-on: macos-15   # Apple Silicon, like the iMac (macos-14 was retired)
     steps:
       - uses: actions/checkout@v4
         with:
