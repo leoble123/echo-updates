@@ -253,7 +253,22 @@ struct OverviewPane: View {
                         Text(d.label)
                             .foregroundStyle(d.inUse ? Color.green : Color.secondary)
                             .font(.callout)
+                        Menu {
+                            Button("Lock Echo") { brain.lockDevice(d.id, hide: false) }
+                            Button("Lock and Hide Messages") { brain.lockDevice(d.id, hide: true) }
+                        } label: {
+                            Image(systemName: "lock")
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("Lock Echo on \(d.name): it opens again only with its own fingerprint, face or PIN.")
                     }
+                }
+                HStack {
+                    Text("A device that's off locks the moment it's back online.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Lock All Devices") { brain.lockDevice("all", hide: false) }
                 }
             }
         }

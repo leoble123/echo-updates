@@ -377,6 +377,22 @@ final class Brain: ObservableObject {
         }
     }
 
+    /// Locks Echo on a phone or tablet ("all" for every one). It opens again only with that
+    /// device's own fingerprint, face or PIN; with `hide`, its notifications go too.
+    func lockDevice(_ target: String, hide: Bool) {
+        Task {
+            do {
+                let reply = (try await api?.call("POST", "/echo/devices/lock", body: ["target": target, "hide": hide, "from": "mac"])) as? [String: Any]
+                let locked = reply?["locked"] as? [String] ?? []
+                note = locked.isEmpty
+                    ? "No phone or tablet to lock."
+                    : "Locked Echo on \(locked.joined(separator: ", "))" + (hide ? ", with messages hidden." : ".")
+            } catch {
+                note = error.localizedDescription
+            }
+        }
+    }
+
     /// Dismissed here, gone on the phone too. Nil clears them all.
     func dismissPhoneNote(_ id: String?) {
         phoneNotes = id.map { i in phoneNotes.filter { $0.id != i } } ?? []

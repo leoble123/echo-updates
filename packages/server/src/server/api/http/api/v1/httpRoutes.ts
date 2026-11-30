@@ -715,6 +715,8 @@ export class HttpRoutes {
                     { method: HttpMethod.POST, path: "settings", controller: EchoRouter.setSettings },
                     { method: HttpMethod.POST, path: "password", controller: EchoRouter.newPassword },
                     { method: HttpMethod.POST, path: "devices", controller: EchoRouter.devices },
+                    { method: HttpMethod.POST, path: "devices/lock", controller: EchoRouter.lockDevices },
+                    { method: HttpMethod.POST, path: "devices/lock/applied", controller: EchoRouter.lockApplied },
                     { method: HttpMethod.POST, path: "seen", controller: EchoRouter.seen },
                     { method: HttpMethod.GET, path: "clipboard", controller: EchoRouter.clipboard },
                     { method: HttpMethod.POST, path: "clipboard", controller: EchoRouter.setClipboard },

@@ -14,6 +14,10 @@ struct MacRelease: Identifiable {
 /// commit that ships it.
 enum WhatsNew {
     static let releases: [MacRelease] = [
+        MacRelease(build: 52, date: "30 November 2026", headline: "Lock Echo on your phone or tablet from here.", changes: [
+            "Your Devices has a lock next to each phone and tablet: Lock Echo closes it on that device straight away, and only its own fingerprint, face or PIN opens it again. Lock and Hide Messages clears its notifications too. A device that's off or offline locks the moment it's back.",
+            "Lock All Devices does every one at once. Your phones and tablets can lock each other too, from Echo's Settings.",
+        ]),
         MacRelease(build: 51, date: "22 October 2026", headline: "Groundwork: a message never sent twice.", changes: [
             "New, and off for now: Echo Server can remember every message it sends, even across a restart, so a phone or tablet trying one again after a dropped connection gets the first result back instead of sending it twice. Until it's switched on, sending works exactly as before.",
             "When it's on, a message whose fate is unclear (the engine restarted mid-send) waits rather than going again blind - unless your phone has checked this Mac's history and shown it never arrived.",

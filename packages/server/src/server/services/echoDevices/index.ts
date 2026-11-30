@@ -1,7 +1,10 @@
 import { Server } from "@server";
+import { LockBook, lockTargets } from "./locks";
 
 export const PRESENCE_EVENT = "echo-presence";
 export const SEEN_EVENT = "echo-seen";
+/** "Lock Echo now": the devices to lock, and whether to hide messages too. */
+export const LOCK_EVENT = "echo-device-lock";
 
 /** One of your Echo devices, as it last told us. */
 export type EchoDevice = {
@@ -47,7 +50,48 @@ export class EchoDevices {
         if (!old || old.foreground !== foreground) {
             Server().emitMessage(PRESENCE_EVENT, { devices: list }, "normal", false);
         }
-        return list;
+        // A lock it missed (asleep or offline when it was sent) rides along on
+        // its own entry; other devices, and older Echo versions, ignore it.
+        const lock = EchoDevices.locks().pendingFor(id);
+        return lock ? list.map(d => (d.id === id ? { ...d, lock } : d)) : list;
+    }
+
+    private static book: LockBook | null = null;
+
+    private static locks(): LockBook {
+        if (!EchoDevices.book) {
+            EchoDevices.book = LockBook.restore(String(Server().repo?.getConfig("echo_device_locks") ?? ""));
+        }
+        return EchoDevices.book;
+    }
+
+    private static saveLocks() {
+        Server().repo?.setConfig("echo_device_locks", EchoDevices.locks().toJSON()).catch(() => {});
+    }
+
+    /**
+     * Lock Echo on one device, or on all of yours but the one asking: it
+     * locks at once if it's connected (or woken by the push), and otherwise
+     * the next time it checks in. Unlocking takes that device's own
+     * fingerprint, face or PIN.
+     */
+    static lock(b: any): { locked: string[] } {
+        const from = typeof b?.from === "string" ? b.from.slice(0, 64) : null;
+        const target = String(b?.target ?? "");
+        const ids = lockTargets(target, from, EchoDevices.list().map(d => d.id));
+        if (ids.length === 0) return { locked: [] };
+        const locks = EchoDevices.locks().lock(ids, b?.hide === true, from ?? "mac");
+        EchoDevices.saveLocks();
+        Server().emitMessage(LOCK_EVENT, { locks }, "high", true);
+        Server().log(`Echo: locked ${ids.length} device(s)${b?.hide === true ? " and hid messages" : ""}`);
+        return { locked: ids.map(id => EchoDevices.devices.get(id)?.name ?? id) };
+    }
+
+    /** A device applied its lock. */
+    static lockApplied(b: any): { ok: boolean } {
+        const ok = EchoDevices.locks().ack(String(b?.id ?? ""), String(b?.lockId ?? ""));
+        if (ok) EchoDevices.saveLocks();
+        return { ok };
     }
 
     static list(): EchoDevice[] {

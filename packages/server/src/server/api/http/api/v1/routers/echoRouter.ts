@@ -398,6 +398,14 @@ export class EchoRouter {
         return new Success(ctx, { data: EchoDevices.report(b) }).send();
     };
 
+    static lockDevices = async (ctx: RouterContext, _: Next) => {
+        return new Success(ctx, { data: EchoDevices.lock(EchoRouter.body(ctx)) }).send();
+    };
+
+    static lockApplied = async (ctx: RouterContext, _: Next) => {
+        return new Success(ctx, { data: EchoDevices.lockApplied(EchoRouter.body(ctx)) }).send();
+    };
+
     static seen = async (ctx: RouterContext, _: Next) => {
         const b = EchoRouter.body(ctx);
         return new Success(ctx, { data: EchoDevices.seen(b) }).send();

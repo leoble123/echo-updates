@@ -48,6 +48,8 @@ const b64url = (b: Buffer) => b.toString("base64").replace(/\+/g, "-").replace(/
 export function ownerOnly(method: string, urlPath: string): boolean {
     const p = urlPath.replace(/\/+$/, "");
     if (/\/api\/v1\/echo\/(password|browsers(\/revoke)?)$/.test(p)) return true;
+    // Locking your phones and tablets: not something a linked browser can do.
+    if (/\/api\/v1\/echo\/devices\/lock$/.test(p)) return true;
     if (/\/api\/v1\/echo\/settings$/.test(p) && method !== "GET") return true;
     if (/\/api\/v1\/server\/(restart|update)/.test(p)) return true;
     return false;

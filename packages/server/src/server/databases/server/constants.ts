@@ -71,6 +71,8 @@ export const DEFAULT_DB_ITEMS: { [key: string]: () => any } = {
     echo_clipboard_sync: (): boolean => false,
     // Durable send deduplication by tempGuid. Experimental: off until turned on.
     echo_idempotency: (): boolean => false,
+    // Remote locks a device hasn't applied yet (JSON).
+    echo_device_locks: () => "[]",
     echo_auto_codes: (): boolean => true,
     echo_phone_notifications_mac: (): boolean => true,
     // Backups to the PC: the key (made on first use, never sent to the PC) and when one last finished.
