@@ -14,6 +14,10 @@ struct MacRelease: Identifiable {
 /// commit that ships it.
 enum WhatsNew {
     static let releases: [MacRelease] = [
+        MacRelease(build: 54, date: "2 December 2026", headline: "Your chats' backgrounds, on your phone and tablet.", changes: [
+            "The backgrounds set in your conversations (iOS and macOS 26) now show in Echo on your phones and tablets. When someone changes or removes one, Echo follows within seconds.",
+            "Read straight from Messages on this Mac - nothing in Messages is changed.",
+        ]),
         MacRelease(build: 53, date: "30 November 2026", headline: "Lock Echo on your phone or tablet from here.", changes: [
             "Your Devices has a lock next to each phone and tablet: Lock Echo closes it on that device straight away, and only its own fingerprint, face or PIN opens it again. Lock and Hide Messages clears its notifications too. A device that's off or offline locks the moment it's back.",
             "Lock All Devices does every one at once. Your phones and tablets can lock each other too, from Echo's Settings.",

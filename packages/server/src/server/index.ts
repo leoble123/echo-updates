@@ -1,5 +1,6 @@
 /* eslint-disable class-methods-use-this */
 // Dependency Imports
+import { EchoBackgrounds } from "@server/services/echoBackgrounds";
 import { EchoTyping } from "@server/services/echoTyping";
 import { app, BrowserWindow, nativeTheme, systemPreferences, dialog, MessageBoxOptions } from "electron";
 import ServerLog, { LogLevel } from "electron-log";
@@ -1489,6 +1490,13 @@ class BlueBubblesServer extends EventEmitter {
                 true,
                 false
             );
+        });
+
+        this.iMessageListener.on("chat-background-changed", async (item: Message) => {
+            // Echo shows the chat's new background (or none) as soon as Messages has it.
+            EchoBackgrounds.get().changed(item.chats?.[0]?.guid).catch(ex => {
+                this.logger.debug(`Background update failed: ${ex?.message ?? ex}`);
+            });
         });
 
         this.iMessageListener.on("group-icon-removed", async (item: Message) => {

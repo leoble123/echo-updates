@@ -17,6 +17,7 @@ import { EchoDevices } from "@server/services/echoDevices";
 import { EchoSearch } from "@server/services/echoSearch";
 import { EchoBackup } from "@server/services/echoBackup";
 import { EchoRemote } from "@server/services/echoRemote";
+import { EchoBackgrounds } from "@server/services/echoBackgrounds";
 import { EchoAuth } from "@server/services/echoAuth";
 import { wrapped } from "@server/services/echoWrapped";
 import fs from "fs";
@@ -259,6 +260,25 @@ export class EchoRouter {
             return r.state();
         });
     };
+
+    // --- Shared chat backgrounds (iOS/macOS 26) -----------------------------------
+
+    /** Every chat with a background, and a tag that changes with the picture. */
+    static async backgrounds(ctx: RouterContext, _: Next) {
+        return new Success(ctx, { data: await EchoBackgrounds.get().list() }).send();
+    }
+
+    /** One chat's background picture (?chat=<guid>). */
+    static async backgroundImage(ctx: RouterContext, _: Next) {
+        const chat = String(ctx.request.query?.chat ?? "");
+        if (!chat) throw new BadRequest({ error: "Which chat?" });
+        const found = await EchoBackgrounds.get().image(chat);
+        if (!found) throw new BadRequest({ error: "No background" });
+        ctx.status = 200;
+        ctx.set("Content-Type", found.contentType);
+        ctx.set("Cache-Control", "no-store");
+        ctx.body = fs.createReadStream(found.file);
+    }
 
     static async macScreenshot(ctx: RouterContext, _: Next) {
         let file: string;

@@ -1,3 +1,4 @@
+import { isBackgroundChange } from "@server/services/echoBackgrounds/core";
 import { IMessagePollResult, IMessagePollType, IMessagePoller } from ".";
 import { Message } from "../entity/Message";
 import { isEmpty } from "@server/helpers/utils";
@@ -123,6 +124,9 @@ export class MessagePoller extends IMessagePoller {
                 results.push({ eventType: "group-icon-changed", data: entry });
             } else if (entry.itemType === 3 && entry.groupActionType === 2) {
                 results.push({ eventType: "group-icon-removed", data: entry });
+            } else if (isBackgroundChange(entry.itemType, entry.groupActionType)) {
+                // iOS/macOS 26: someone set, changed or removed the chat's background.
+                results.push({ eventType: "chat-background-changed", data: entry });
             } else {
                 console.warn(`Unhandled message item type: [${entry.itemType}]`);
             }
