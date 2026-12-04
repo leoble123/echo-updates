@@ -1,0 +1,21 @@
+{
+  "android": {
+    "version": "3.3.1",
+    "code": 226,
+    "notes": "Punchier haptics: short, sharp clicks and ticks instead of soft swells, and they fire faster.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/android/Echo-3.3.1.apk",
+    "sha256": "2dc16608dff5083f44851c0067979c3301f48caa651295c422449d0e767a48da",
+    "size": 19626212
+  },
+  "windows": {
+    "version": "0.6.0",
+    "notes": "Nightly encrypted backups of your Mac's messages to this PC.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/windows/Echo-0.6.0.exe",
+    "sha256": "e28fe4f6983b28e33212c2e3ab3da5b3d8855d9bbb0e803750ede221a9519719",
+    "size": 1593856
+  },
+  "web": {
+    "version": "1.12.0",
+    "url": "https://leoble123.github.io/echo-updates/web/"
+  }
+}
