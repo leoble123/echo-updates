@@ -1,0 +1,21 @@
+{
+  "android": {
+    "version": "3.7.1",
+    "code": 235,
+    "notes": "Every voice message in a conversation, in one place: open its details.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/android/Echo-3.7.1.apk",
+    "sha256": "bfb8712f9dd6224fc859fcdfc5360d1f8b49b7f00920b55fe5c8933c82b0b045",
+    "size": 19663020
+  },
+  "windows": {
+    "version": "0.6.0",
+    "notes": "Nightly encrypted backups of your Mac's messages to this PC.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/windows/Echo-0.6.0.exe",
+    "sha256": "e28fe4f6983b28e33212c2e3ab3da5b3d8855d9bbb0e803750ede221a9519719",
+    "size": 1593856
+  },
+  "web": {
+    "version": "1.12.0",
+    "url": "https://leoble123.github.io/echo-updates/web/"
+  }
+}
