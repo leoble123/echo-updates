@@ -42,8 +42,14 @@ export class HttpService extends Loggable {
     socketServer: SocketServer;
 
     socketOpts: Partial<ServerOptions> = {
-        pingTimeout: 1000 * 60 * 2, // 2 Minute ping timeout
-        pingInterval: 1000 * 60, // 1 minute ping interval
+        // A ping every 25 s, and 20 s to answer it (Socket.IO's own defaults).
+        // It was a minute and two: a phone that dropped off silently (Wi-Fi
+        // to mobile data, a tunnel reset) looked connected for up to three
+        // minutes, and anything sent to it meanwhile went nowhere. Now a dead
+        // connection is noticed within about 45 s - and Echo's phone app,
+        // which expects a ping every 25 s, no longer has to guess.
+        pingTimeout: 1000 * 20,
+        pingInterval: 1000 * 25,
         upgradeTimeout: 1000 * 30, // 30 Seconds
 
         // 100 MB. 1000 == 1kb. 1000 * 1000 == 1mb

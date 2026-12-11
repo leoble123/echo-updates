@@ -34,6 +34,8 @@ export class IMessageListener extends Loggable {
     /** Size and mtime of the watched files at the last look, for the safety-net timer. */
     private fingerprint = "";
     private safetyNet: NodeJS.Timeout = null;
+    /** Which files (by inode) the watcher was armed on. */
+    private armedOn = "";
 
     constructor({ filePaths, repo, cache }: { filePaths: string[], repo: MessageRepository, cache: IMessageCache }) {
         super();
@@ -50,6 +52,7 @@ export class IMessageListener extends Loggable {
         this.stopped = true;
         if (this.safetyNet) clearInterval(this.safetyNet);
         this.safetyNet = null;
+        this.watcher?.stop();
         this.removeAllListeners();
     }
 
@@ -59,7 +62,20 @@ export class IMessageListener extends Loggable {
             .map(f => {
                 try {
                     const s = fs.statSync(f);
-                    return `${s.size}:${s.mtimeMs}`;
+                    return `${s.ino}:${s.size}:${s.mtimeMs}`;
+                } catch {
+                    return "-";
+                }
+            })
+            .join("|");
+    }
+
+    /** The watched files' inode numbers: which actual files are there. */
+    private inodes(): string {
+        return this.filePaths
+            .map(f => {
+                try {
+                    return String(fs.statSync(f).ino);
                 } catch {
                     return "-";
                 }
@@ -107,10 +123,20 @@ export class IMessageListener extends Loggable {
         // macOS file events can arrive late or not at all for the WAL file; a
         // stat a second is nothing, and catches any write the watcher missed.
         this.fingerprint = this.stamp();
+        this.armedOn = this.inodes();
         this.safetyNet = setInterval(() => {
             if (this.stopped) return;
             const now = this.stamp();
             if (now !== this.fingerprint) this.requestCheck();
+            // A file replaced under the watcher (the WAL made again after a
+            // checkpoint or Messages reopening the database): watch the new
+            // one, or new messages would wait on this timer from then on.
+            const inodes = this.inodes();
+            if (inodes !== this.armedOn) {
+                this.log.debug(`Database files replaced (${this.armedOn} -> ${inodes}); watching the new ones`);
+                this.armedOn = inodes;
+                this.watcher?.restart();
+            }
         }, 1000);
     }
 

@@ -1,4 +1,5 @@
 /* eslint-disable prefer-const */
+import { EchoReliability } from "@server/services/echoReliability";
 import { EchoCrashGuard } from "@server/services/echoCrashGuard";
 import { EchoIdempotency } from "@server/services/echoIdempotency";
 import { RouterContext } from "koa-router";
@@ -296,6 +297,8 @@ export class MessageRouter {
         // Add to send cache
         Server().httpService.sendCache.add(tempGuid);
 
+        // Echo: timed, from here to Messages having it, for the phone's Your Mac screen.
+        const sendStarted = Date.now();
         try {
             // Send the message
             const sentMessage = await MessageInterface.sendMessageSync({
@@ -338,10 +341,12 @@ export class MessageRouter {
                     data
                 });
             } else {
+                EchoReliability.sends.record({ at: sendStarted, ms: Date.now() - sendStarted, method, ok: true });
                 await EchoIdempotency.settle(tempGuid, claim, "done", data);
                 return new Success(ctx, { message: "Message sent!", data }).send();
             }
         } catch (ex: any) {
+            EchoReliability.sends.record({ at: sendStarted, ms: Date.now() - sendStarted, method, ok: false });
             // Remove from cache
             Server().httpService.sendCache.remove(tempGuid);
             await EchoIdempotency.settle(tempGuid, claim, MessageRouter.failedOutcome(ex));

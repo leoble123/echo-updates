@@ -7,7 +7,7 @@ import os from "os";
 import path from "path";
 import { Server } from "@server";
 import { FileSystem } from "@server/fileSystem";
-import { helperStep, lastRelaunch } from "./policy";
+import { helperAction, lastRelaunch } from "./policy";
 import { Loggable } from "@server/lib/logging/Loggable";
 import { EchoMacApps } from "@server/services/echoMacApps";
 
@@ -17,8 +17,9 @@ import { EchoMacApps } from "@server/services/echoMacApps";
  * Once a minute it:
  *  - relaunches the server if its own memory stays too high, or if the API stops answering;
  *  - restarts Messages if it bloats (the Private API loop relaunches it with the helper);
- *  - reconnects the Private API helper if it has been gone for five minutes, and
- *    relaunches the server only if that doesn't work (at most once every two hours);
+ *  - reconnects the Private API helper if it has been gone for a minute (and
+ *    again at three), and relaunches the server only if that doesn't work (at
+ *    most once every two hours) - checked every 15 seconds, apart from the rest;
  *  - quits Find My and FaceTime when they are left running in the background;
  *  - clears the server's attachment caches when the disk gets tight.
  *
@@ -37,9 +38,14 @@ export class EchoGuard extends Loggable {
 
     private timer: NodeJS.Timeout = null;
 
+    private helperTimer: NodeJS.Timeout = null;
+
+    /** When the helper was first seen missing, or 0 while it's connected. */
+    private helperGoneSince = 0;
+
     private startedAt = Date.now();
 
-    private strikes = { self: 0, messages: 0, api: 0, helper: 0 };
+    private strikes = { self: 0, messages: 0, api: 0 };
 
     /** Helper reconnects tried since it was last seen connected. */
     private helperRepairs = 0;
@@ -143,11 +149,47 @@ export class EchoGuard extends Loggable {
         this.timer = setInterval(() => {
             this.tick().catch(ex => this.log.debug(`Check failed: ${ex?.message ?? String(ex)}`));
         }, 60_000);
+        this.helperTimer = setInterval(() => {
+            this.watchHelper().catch(ex => this.log.debug(`Helper check failed: ${ex?.message ?? String(ex)}`));
+        }, 15_000);
     }
 
     stop() {
         if (this.timer) clearInterval(this.timer);
+        if (this.helperTimer) clearInterval(this.helperTimer);
         this.timer = null;
+        this.helperTimer = null;
+    }
+
+    /**
+     * The Private API helper - what makes sends instant, reactions and
+     * replies possible. It gives up after five quick crashes in a row, and
+     * Messages restarting takes it down for a moment. Checked every 15 s;
+     * reconnected after a minute gone, again at three, and the server
+     * relaunched at six only if that didn't work.
+     */
+    private async watchHelper() {
+        if (!this.enabled || Server().isRestarting || Server().isStopping) return;
+        const papi = Server().repo.getConfig("enable_private_api") as boolean;
+        // Time to come up after a launch: Messages has to start and take the helper in.
+        if (!papi || Date.now() - this.startedAt < 90_000) return;
+        if (Server().privateApi?.helper) {
+            if (this.helperGoneSince) this.note(`Private API helper back after ${Math.round((Date.now() - this.helperGoneSince) / 1000)} s`);
+            this.helperGoneSince = 0;
+            this.helperRepairs = 0;
+            return;
+        }
+        if (!this.helperGoneSince) this.helperGoneSince = Date.now();
+        const step = helperAction(Date.now() - this.helperGoneSince, this.helperRepairs, EchoGuard.helperRelaunchedAt, Date.now(), this.sending());
+        if (step === "repair") {
+            this.helperRepairs += 1;
+            this.note(`Reconnecting the Private API helper (gone ${Math.round((Date.now() - this.helperGoneSince) / 1000)} s, try ${this.helperRepairs} of 2)`);
+            await Server().privateApi?.restart().catch((ex: any) => this.log.debug(`Helper restart failed: ${ex?.message ?? String(ex)}`));
+        } else if (step === "relaunch") {
+            this.helperRepairs = 0;
+            this.helperGoneSince = 0;
+            return this.relaunch(HELPER_REASON);
+        }
     }
 
     async tick() {
@@ -186,27 +228,7 @@ export class EchoGuard extends Loggable {
         const alive = await this.ping();
         if (this.strike("api", !alive, 3)) return this.relaunch("the API stopped answering");
 
-        // 4. The Private API helper, which gives up after five quick crashes in a row.
-        const papi = Server().repo.getConfig("enable_private_api") as boolean;
-        const uptime = Date.now() - this.startedAt;
-        const helperUp = !!Server().privateApi?.helper;
-        if (helperUp) this.helperRepairs = 0;
-        if (this.strike("helper", papi && uptime > 5 * 60_000 && !helperUp, 5)) {
-            this.strikes.helper = 0;
-            const step = helperStep(this.helperRepairs, EchoGuard.helperRelaunchedAt, Date.now(), this.sending());
-            // First, reconnect just the helper: the server and its address stay put.
-            if (step === "repair") {
-                this.helperRepairs += 1;
-                this.note(`Reconnecting the Private API helper (disconnected for five minutes, try ${this.helperRepairs} of 2)`);
-                await Server().privateApi?.restart().catch((ex: any) => this.log.debug(`Helper restart failed: ${ex?.message ?? String(ex)}`));
-                return;
-            }
-            // Still gone: a relaunch, but not in a loop.
-            if (step === "relaunch") {
-                this.helperRepairs = 0;
-                return this.relaunch(HELPER_REASON);
-            }
-        }
+        // 4. The Private API helper: watched on its own, quicker timer (see watchHelper).
 
         // 5. Apps that only cost memory when they sit in the background.
         const front = await this.frontmost();

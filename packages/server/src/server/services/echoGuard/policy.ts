@@ -29,3 +29,25 @@ export function lastRelaunch(events: { at: number; text: string }[], marker: str
     }
     return 0;
 }
+
+/**
+ * How long the helper has to have been gone before each reconnect: a minute,
+ * then three. (Messages restarting takes the helper with it for ten or twenty
+ * seconds, and it comes back by itself - that isn't worth touching.)
+ */
+export const HELPER_REPAIR_AT_MS = [60_000, 180_000];
+
+/** Gone this long, after both reconnects: a relaunch is considered. */
+export const HELPER_RELAUNCH_AT_MS = 360_000;
+
+/**
+ * What to do about a helper that has been gone [goneForMs]: wait, reconnect
+ * it, or relaunch the server - the last at most every two hours, never mid-send.
+ * It used to be five minutes before anything was tried, and every send in
+ * that time crawled through AppleScript or failed.
+ */
+export function helperAction(goneForMs: number, repairsSoFar: number, lastRelaunchAt: number, now: number, sending: boolean): HelperStep {
+    if (repairsSoFar < HELPER_REPAIR_AT_MS.length) return goneForMs >= HELPER_REPAIR_AT_MS[repairsSoFar] ? "repair" : "wait";
+    if (goneForMs < HELPER_RELAUNCH_AT_MS) return "wait";
+    return helperStep(repairsSoFar, lastRelaunchAt, now, sending);
+}

@@ -1,4 +1,5 @@
 import { EchoAddress } from "@server/services/echoAddress";
+import { EchoReliability } from "@server/services/echoReliability";
 import { RouterContext } from "koa-router";
 import { Next } from "koa";
 import { app } from "electron";
@@ -91,6 +92,9 @@ export class EchoRouter {
                     helper: Object.keys(Server().privateApi?.activeClients ?? {}).some(p => /facetime/i.test(p))
                 },
                 pushSubscribers: EchoPush.get().count,
+                // How long sends are taking, and what about this Mac could take Echo offline (read only).
+                sends: EchoReliability.sends.summary(),
+                readiness: await EchoReliability.readiness().catch((): any[] => []),
                 typing: EchoTyping.summary(),
                 searchIndex: EchoSearch.get().status,
                 // For Echo for Mac: what it needs to show and manage.
