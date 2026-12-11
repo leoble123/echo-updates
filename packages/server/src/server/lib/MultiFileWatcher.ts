@@ -18,6 +18,9 @@ export class MultiFileWatcher extends EventEmitter {
 
     private watchers: fs.FSWatcher[] = [];
 
+    /** Each watch and the file (path and inode) it was opened on. */
+    private armed: { path: string; ino: number }[] = [];
+
     private previousStats: Record<string, FileStat> = {};
 
     constructor(filePaths: string[]) {
@@ -69,6 +72,16 @@ export class MultiFileWatcher extends EventEmitter {
         });
 
         this.watchers.push(watcher);
+        try {
+            this.armed.push({ path: filePath, ino: fs.statSync(filePath).ino });
+        } catch {
+            // gone already; the next re-arm will see it
+        }
+    }
+
+    /** What's being watched: each file's path and the inode the watch is on. */
+    watching(): { path: string; ino: number }[] {
+        return [...this.armed];
     }
 
     stop() {
@@ -80,6 +93,7 @@ export class MultiFileWatcher extends EventEmitter {
             }
         }
         this.watchers = [];
+        this.armed = [];
     }
 
     /**
