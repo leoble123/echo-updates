@@ -1,0 +1,21 @@
+{
+  "android": {
+    "version": "3.7.2",
+    "code": 236,
+    "notes": "A cleaner Chats: no glow; today's date, unread counts, and icons for photos, voice messages and links.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/android/Echo-3.7.2.apk",
+    "sha256": "689c0234dd2a8677ea19597a0fb261b1a7e13cdc28b3f54a0af7cb7eb62cc155",
+    "size": 19664948
+  },
+  "windows": {
+    "version": "0.6.0",
+    "notes": "Nightly encrypted backups of your Mac's messages to this PC.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/windows/Echo-0.6.0.exe",
+    "sha256": "e28fe4f6983b28e33212c2e3ab3da5b3d8855d9bbb0e803750ede221a9519719",
+    "size": 1593856
+  },
+  "web": {
+    "version": "1.12.0",
+    "url": "https://leoble123.github.io/echo-updates/web/"
+  }
+}
