@@ -1,0 +1,21 @@
+{
+  "android": {
+    "version": "3.9.0",
+    "code": 239,
+    "notes": "Echo now looks and lays out like Messages on an iPhone. Search and new message are at the bottom, Settings is under Edit, and there are 27 moving backgrounds.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/android/Echo-3.9.0.apk",
+    "sha256": "4fa0a5792104f26a0178c3db524bc12552b5c8c577f75e867988f90167a821cc",
+    "size": 25079676
+  },
+  "windows": {
+    "version": "0.6.0",
+    "notes": "Nightly encrypted backups of your Mac's messages to this PC.",
+    "url": "https://raw.githubusercontent.com/leoble123/echo-updates/main/windows/Echo-0.6.0.exe",
+    "sha256": "e28fe4f6983b28e33212c2e3ab3da5b3d8855d9bbb0e803750ede221a9519719",
+    "size": 1593856
+  },
+  "web": {
+    "version": "1.13.1",
+    "url": "https://leoble123.github.io/echo-updates/web/"
+  }
+}
